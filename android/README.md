@@ -56,6 +56,22 @@ cmake --build build/host --parallel 2
 ctest --test-dir build/host --output-on-failure --no-tests=error
 ```
 
+## Enable GitHub Actions on this fork
+
+GitHub does not automatically run inherited workflows on a newly created fork until the
+fork owner explicitly enables them. Open the repository's **Actions** tab:
+
+https://github.com/mfatihuddin/armGT/actions
+
+If GitHub shows **"Workflows aren't being run on this forked repository"**, click
+**"I understand my workflows, go ahead and enable them"**. Then the next push to
+`android/bootstrap-ci` will trigger the workflow below. The first run recorded for this
+branch currently has `conclusion=failure` with `0` jobs, so it did not compile or test
+anything; do not treat that run as a code failure or a successful build.
+
+The workflow is `.github/workflows/android-native.yml`. It builds the portable host core
+and the Android arm64 JNI shared library. See [CI setup](CI_SETUP.md).
+
 ## Important scope boundary
 
 This initial Android milestone is a real JNI/native command and guest-memory bridge, not a
