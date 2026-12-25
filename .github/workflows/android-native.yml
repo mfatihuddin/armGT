@@ -101,10 +101,11 @@ jobs:
           so="build/android-arm64/libarmgt_android.so"
           test -s "$so"
           file "$so"
-          llvm-readelf -h "$so" | grep -E "Class:|Machine:"
-          llvm-readelf -l "$so" | grep LOAD
-          llvm-nm -D --defined-only "$so" | grep JNI_OnLoad
-          if llvm-nm -u "$so" | grep -E "mach_|_objc_|Metal|Sparkle"; then
+          llvm_bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$llvm_bin/llvm-readelf" -h "$so" | grep -E "Class:|Machine:"
+          "$llvm_bin/llvm-readelf" -l "$so" | grep LOAD
+          "$llvm_bin/llvm-nm" -D --defined-only "$so" | grep JNI_OnLoad
+          if "$llvm_bin/llvm-nm" -u "$so" | grep -E "mach_|_objc_|Metal|Sparkle"; then
             echo "Unexpected Apple-only undefined symbols found" >&2
             exit 1
           fi
