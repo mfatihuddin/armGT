@@ -20,6 +20,7 @@ The JNI wrapper starts the existing `RendererBridge` in `headless` mode. This is
 1. **JNI worker-state race fixed.** `AndroidRuntime::Start()` now publishes `running_ = true` before constructing the worker. Previously, a fast worker exit could publish `false` and then be overwritten by the caller's later `true`, reporting a stopped worker as running. Thread-construction exceptions reset the state to false.
 2. **Guest-memory contract comment corrected.** The header previously claimed `MAP_SHARED | MAP_FIXED`, while the implementation intentionally uses a non-clobbering `mmap()` address hint. The documentation now states that `fixed_1to1` is true only when the OS returns the exact requested address. If the hint is unavailable, the mapping has a separate host pointer and callers must use `Translate()`.
 3. **Platform-specific mmap comment generalized.** The implementation no longer describes the protected address range as exclusively a macOS allocator concern.
+4. **Guest/host page alignment regression assertion added.** `tests/test_guest_memory_map.cpp` now checks that the runtime host page size divides the 16 KiB PS4 guest page size. This is a useful host test and can also be run on Android 4 KiB/16 KiB devices when the test executable is deployed there.
 
 ## Guest page size versus host page size
 
