@@ -18,6 +18,15 @@
 #include <vector>
 
 namespace {
+void TestGuestPageHostAlignment() {
+    const long host_page = ::sysconf(_SC_PAGESIZE);
+    ARMGT_CHECK(host_page > 0);
+    // PS4 guest backing offsets are 16 KiB aligned. They must also satisfy the
+    // host kernel's mmap offset alignment on Android (4 KiB or 16 KiB pages).
+    ARMGT_CHECK(armgt::kPs4PageSize >= static_cast<std::uint64_t>(host_page));
+    ARMGT_CHECK(armgt::kPs4PageSize % static_cast<std::uint64_t>(host_page) == 0);
+}
+
 std::uint32_t MakeType3(std::uint32_t opcode, std::uint32_t body_dwords) {
     return (3u << 30) | ((body_dwords - 1u) << 16) | (opcode << 8);
 }
@@ -60,6 +69,7 @@ void TestUniformBytes() {
 } // namespace
 
 int main() {
+    TestGuestPageHostAlignment();
     TestUniformBytes();
     ARMGT_CHECK(setenv("ARMGT_LOW_MEMORY", "1", 1) == 0);
     char tmpl[] = "/tmp/armgt_backing_test_XXXXXX";
