@@ -20,18 +20,21 @@ The JNI wrapper starts the existing `RendererBridge` in `headless` mode. This is
 1. **JNI worker-state race fixed.** `AndroidRuntime::Start()` now publishes `running_ = true` before constructing the worker. Previously, a fast worker exit could publish `false` and then be overwritten by the caller's later `true`, reporting a stopped worker as running. Thread-construction exceptions reset the state to false.
 2. **Guest-memory contract comment corrected.** The header previously claimed `MAP_SHARED | MAP_FIXED`, while the implementation intentionally uses a non-clobbering `mmap()` address hint. The documentation now states that `fixed_1to1` is true only when the OS returns the exact requested address. If the hint is unavailable, the mapping has a separate host pointer and callers must use `Translate()`.
 3. **Platform-specific mmap comment generalized.** The implementation no longer describes the protected address range as exclusively a macOS allocator concern.
-4. **Guest/host page alignment regression assertion added.** `tests/test_guest_memory_map.cpp` now checks that the runtime host page size divides the 16 KiB PS4 guest page size. This is a useful host test and can also be run on Android 4 KiB/16 KiB devices when the test executable is deployed there.
+4. **Guest/host page alignment regression assertion added.** `tests/test_guest_memory_map.cpp` checks that the runtime host page size divides the 16 KiB PS4 guest page size.
+5. **Backing-file offset validation added.** `RegionFile::Map()` now reads `_SC_PAGESIZE` at runtime and rejects `file_offset` values that are not host-page aligned before calling `mmap()`. The 16 KiB guest size remains a separate protocol constant. The direct-address hint is attempted only when the requested guest VA is also host-page aligned.
+6. **Translated fallback regression added.** The memory test maps a guest address inside the high PS4 guest arena with direct placement disabled, then verifies `Translate()`, `WriteDirect()`, and `ReadNonFaulting()` work through the independent host mapping.
+7. **Page-size terminology corrected.** Protocol and GuestMemoryMap comments now identify 16 KiB as guest-memory granularity, not an assertion about the host OS page size.
 
 ## Guest page size versus host page size
 
 - `protocol/include/armgt/protocol.hpp` defines `kPs4PageSize = 0x4000` (16 KiB). This is a guest/protocol granularity and must remain unchanged.
-- `mmap()` file offsets and mapping protections are governed by the Android kernel's host page size. Current Android devices commonly use 4 KiB or 16 KiB pages; 16 KiB-aligned PS4 backing offsets are compatible with both.
+- `mmap()` file offsets and mapping protections are governed by the Android kernel's host page size. Android supports both 4 KiB and 16 KiB kernels; the implementation queries `_SC_PAGESIZE` and validates file offsets at runtime. 16 KiB-aligned PS4 backing offsets satisfy both common configurations. [Android 16 KB page-size guidance](https://developer.android.com/guide/practices/page-sizes).
 - The Android linker options request 16 KiB maximum/common ELF segment alignment. This is a packaging/loadability requirement and does not redefine guest page ownership.
 - The guest arena address hint is opportunistic and non-clobbering. It must never be changed to `MAP_FIXED` merely to force a direct pointer. If exact placement fails, code must preserve the translated-pointer path.
 
 ## CI baseline observation
 
-The push workflow run for commit `f2ecf5cedae51ddd3d7bb7c66caba69642efcf76` (run `51988547407`) completed with conclusion `failure`, but GitHub returned `total_count: 0` and `jobs: []`. There are consequently no runner logs and no evidence that either CMake configure or compilation started. This is not classified as a compiler failure.
+The push workflow run for commit `60ee9eb83db48b2c5445804932549da4e10787bd` (run `51989576331`) completed with conclusion `failure`, but the Actions jobs endpoint returned `jobs: []`. The workflow definition itself is reported `active`, and the repository connection has push/admin permission. There are consequently no runner logs and no evidence that either CMake configure or compilation started. This is not classified as a compiler failure. Newer source commits are present, but no successful CI run has yet been observed.
 
 A new push will be used to determine whether job creation is now working. If the new run again has zero jobs, repository Actions execution/permissions or workflow dispatch configuration must be resolved before treating source build results as available.
 
@@ -49,8 +52,8 @@ A new push will be used to determine whether job creation is now working. If the
 
 - Compile the same `GuestMemoryMap` implementation with the Android NDK.
 - Add/run tests on an Android 4 KiB page device and a 16 KiB page device where available.
-- Verify backing-file offsets are host-page aligned; retain the 16 KiB guest-page model.
-- Verify address-hint collision safely falls back to translated host pointers and never clobbers an existing mapping.
+- Verify backing-file offsets are host-page aligned; retain the 16 KiB guest-page model. The source now rejects a misaligned backing offset before entering `mmap()`.
+- Verify address-hint collision safely falls back to translated host pointers and never clobbers an existing mapping. The regression test now covers the translated fallback inside the high guest arena; a real address-collision test remains a device/host integration check.
 - Verify map/unmap, transient reads, shared backing aliases, and descriptor exhaustion paths.
 
 ### Gate C — Runtime prerequisites
