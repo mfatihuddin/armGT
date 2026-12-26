@@ -81,6 +81,16 @@ int main() {
     constexpr std::uint64_t kGuestBase = 0x00000002'00000000ull;
     ARMGT_CHECK(::ftruncate(fd, static_cast<off_t>(kRegionSize)) == 0);
 
+    // mmap file offsets must use host-page alignment even though the guest
+    // mapping model is fixed at 16 KiB. A malformed offset must fail before
+    // reaching the kernel mmap call.
+    {
+        armgt::GuestMemoryMap invalid;
+        ARMGT_CHECK(invalid.MapRegion(99, kGuestBase + 0x100000, armgt::kPs4PageSize,
+                                      1, 3, backing_path.c_str()) == armgt::Status::InvalidArg);
+        ARMGT_CHECK(invalid.ActiveRegionCount() == 0);
+    }
+
     void* guest_view = ::mmap(nullptr, kRegionSize, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     ARMGT_CHECK(guest_view != MAP_FAILED);
 
