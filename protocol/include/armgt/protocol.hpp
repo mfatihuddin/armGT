@@ -13,7 +13,7 @@ namespace armgt {
 inline constexpr std::uint32_t kProtocolMagic = 0x54474D52u; // "RMGT"
 inline constexpr std::uint32_t kProtocolVersion = 6u;
 
-inline constexpr std::uint64_t kPs4PageSize = 0x4000ull; // 16 KiB PS4 / Apple Silicon page
+inline constexpr std::uint64_t kPs4PageSize = 0x4000ull; // 16 KiB PS4 guest-memory granularity; not the host VM page size
 inline constexpr std::uint64_t kPs4PageMask = kPs4PageSize - 1ull;
 
 inline constexpr std::size_t kRingCapacity = 4096; // Power of 2
