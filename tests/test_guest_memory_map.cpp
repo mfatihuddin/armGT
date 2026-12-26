@@ -93,8 +93,8 @@ int main() {
     }
     {
         // Exercise the non-direct fallback at an address inside the PS4 guest
-        // arena. Android ASLR may not make that VA available; callers must still
-        // be able to translate the guest VA to the independent host mapping.
+        // arena without requesting that address from mmap. Callers must still
+        // translate the guest VA to the independent host mapping.
         constexpr std::uint64_t kGuestArenaProbe = 0x00000072'00000000ull;
         armgt::GuestMemoryMap translated;
         ARMGT_CHECK(translated.MapRegion(100, kGuestArenaProbe, armgt::kPs4PageSize,
