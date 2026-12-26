@@ -24,6 +24,7 @@ The JNI wrapper starts the existing `RendererBridge` in `headless` mode. This is
 5. **Backing-file offset validation added.** `RegionFile::Map()` now reads `_SC_PAGESIZE` at runtime and rejects `file_offset` values that are not host-page aligned before calling `mmap()`. The 16 KiB guest size remains a separate protocol constant. The direct-address hint is attempted only when the requested guest VA is also host-page aligned.
 6. **Translated fallback regression added.** The memory test maps a guest address inside the high PS4 guest arena with direct placement disabled, then verifies `Translate()`, `WriteDirect()`, and `ReadNonFaulting()` work through the independent host mapping.
 7. **Page-size terminology corrected.** Protocol and GuestMemoryMap comments now identify 16 KiB as guest-memory granularity, not an assertion about the host OS page size.
+8. **Fallback test made allocator-independent.** The regression no longer assumes `mmap(nullptr)` must return an address numerically different from the guest VA; it validates behavior through the translation and read/write round-trip instead.
 
 ## Guest page size versus host page size
 
@@ -34,7 +35,7 @@ The JNI wrapper starts the existing `RendererBridge` in `headless` mode. This is
 
 ## CI baseline observation
 
-The push workflow run for commit `60ee9eb83db48b2c5445804932549da4e10787bd` (run `51989576331`) completed with conclusion `failure`, but the Actions jobs endpoint returned `jobs: []`. The workflow definition itself is reported `active`, and the repository connection has push/admin permission. There are consequently no runner logs and no evidence that either CMake configure or compilation started. This is not classified as a compiler failure. Newer source commits are present, but no successful CI run has yet been observed.
+The latest push workflow run checked is run `51990054698` (#24), for commit `b852526329535bfd3a8b0071c5df4851d9b72434`; it completed with conclusion `failure`. Both the run's jobs endpoint and the attempt-specific jobs endpoint return `total_count: 0`. The commit's check-runs endpoint also returns zero check runs, while the combined commit status remains `pending`. The workflow definition is reported `active`, and the connected repository permission is `admin`/`push`. There are consequently no runner logs and no evidence that either CMake configure or compilation started. This is not classified as a compiler failure. The Actions execution/dispatch problem remains unresolved.
 
 A new push will be used to determine whether job creation is now working. If the new run again has zero jobs, repository Actions execution/permissions or workflow dispatch configuration must be resolved before treating source build results as available.
 
