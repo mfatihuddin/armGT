@@ -61,10 +61,11 @@ struct GuestMemoryWrite {
     bool exact_ownership = false;
 };
 
-// Maps guest Direct/Flexible Memory backing files zero-copy into native arm64 VA space.
-// For GT7's GuestArena (0x7200000000..0xFC00000000), maps 1:1 with MAP_SHARED | MAP_FIXED
-// at the EXACT same 64-bit virtual address as the guest process, so shadGT's video_core
-// dereferences guest VAddrs directly on native arm64 without page faults.
+// Maps guest Direct/Flexible Memory backing files into native arm64 VA space.
+// For GT7's GuestArena (0x7200000000..0xFC00000000), MapRegion may request the guest
+// address as a non-clobbering mmap hint. It marks a mapping fixed_1to1 only when the OS
+// returns that exact address; if the hint is unavailable, it keeps a separate host
+// mapping and all callers must use Translate() rather than dereferencing guest VAddrs.
 class GuestMemoryMap {
 public:
     GuestMemoryMap() = default;
