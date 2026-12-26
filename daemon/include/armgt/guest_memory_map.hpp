@@ -169,7 +169,7 @@ public:
     bool ReadSubresource(std::uint64_t address, std::span<std::byte> bytes,
                          std::vector<GuestMemoryRange>& gpu_ranges) const;
 
-    // GPU page-ownership tracking (16 KiB PS4 / Apple Silicon page granularity).
+    // GPU page-ownership tracking at the 16 KiB PS4 guest-memory granularity.
     void MarkGpuWritten(std::uint64_t guest_vaddr, std::uint64_t size_bytes);
     void ClearGpuWritten(std::uint64_t guest_vaddr, std::uint64_t size_bytes);
     void ClearSubresourceGpuWritten(std::uint64_t address, std::uint64_t bytes);
