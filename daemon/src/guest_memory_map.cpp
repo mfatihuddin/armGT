@@ -157,10 +157,19 @@ struct RegionFile {
 Status RegionFile::Map(const RegionOpPayload& request, bool try_fixed_1to1, MappedRegion& region) const {
     const auto& [region_slot, prot_flags, guest_vaddr, size_bytes, file_offset] = request;
     if (fd < 0 || static_cast<std::uint64_t>(st.st_size) < file_offset + size_bytes) return Status::IoError;
+
+    // mmap file offsets must be aligned to the *host kernel* page size. The PS4
+    // guest granularity remains 16 KiB, but don't assume it is the host page size.
+    const long host_page_size = ::sysconf(_SC_PAGESIZE);
+    if (host_page_size <= 0) return Status::IoError;
+    const auto host_page = static_cast<std::uint64_t>(host_page_size);
+    if ((file_offset % host_page) != 0) return Status::InvalidArg;
+
     void* ptr = MAP_FAILED;
     bool is_fixed_1to1 = false;
     const bool in_direct_arena =
         try_fixed_1to1 &&
+        (guest_vaddr % host_page) == 0 &&
         (guest_vaddr & 0x3FFFull) == 0 &&
         guest_vaddr >= kArm64DirectArenaLo &&
         guest_vaddr + size_bytes <= kArm64DirectArenaHi &&
