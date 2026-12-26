@@ -90,6 +90,23 @@ int main() {
                                       1, 3, backing_path.c_str()) == armgt::Status::InvalidArg);
         ARMGT_CHECK(invalid.ActiveRegionCount() == 0);
     }
+    {
+        // Exercise the non-direct fallback at an address inside the PS4 guest
+        // arena. Android ASLR may not make that VA available; callers must still
+        // be able to translate the guest VA to the independent host mapping.
+        constexpr std::uint64_t kGuestArenaProbe = 0x00000072'00000000ull;
+        armgt::GuestMemoryMap translated;
+        ARMGT_CHECK(translated.MapRegion(100, kGuestArenaProbe, armgt::kPs4PageSize,
+                                         0, 3, backing_path.c_str(), false) == armgt::Status::Ok);
+        auto* host = translated.Translate(kGuestArenaProbe, sizeof(std::uint32_t));
+        ARMGT_CHECK(host != nullptr);
+        ARMGT_CHECK(reinterpret_cast<std::uintptr_t>(host) != kGuestArenaProbe);
+        const std::uint32_t marker = 0xA17E2026u;
+        ARMGT_CHECK(translated.WriteDirect(kGuestArenaProbe, &marker, sizeof(marker)));
+        std::uint32_t observed = 0;
+        ARMGT_CHECK(translated.ReadNonFaulting(kGuestArenaProbe, &observed, sizeof(observed)));
+        ARMGT_CHECK(observed == marker);
+    }
 
     void* guest_view = ::mmap(nullptr, kRegionSize, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     ARMGT_CHECK(guest_view != MAP_FAILED);
