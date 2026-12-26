@@ -168,7 +168,7 @@ Status RegionFile::Map(const RegionOpPayload& request, bool try_fixed_1to1, Mapp
 
     if (in_direct_arena) {
         // Use a non-clobbering address hint (never MAP_FIXED) so we never overwrite
-        // an existing macOS xzone_malloc or system VM region that ASLR placed at 0x72...
+        // an existing allocator or system VM region that ASLR placed at 0x72...
         ptr = ::mmap(reinterpret_cast<void*>(guest_vaddr),
                      static_cast<std::size_t>(size_bytes),
                      mmap_prot,
