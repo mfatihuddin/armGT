@@ -69,6 +69,10 @@ public:
             }
 
             stop_requested_.store(false, std::memory_order_release);
+            // Publish the running state before the thread can exit. Otherwise a
+            // fast RunLoop failure could store false and then be overwritten by
+            // this caller's post-construction store(true).
+            running_.store(true, std::memory_order_release);
             worker_ = std::thread([this] {
                 ALOGI("RendererBridge worker started");
                 try {
@@ -82,13 +86,14 @@ public:
                 ALOGI("RendererBridge worker stopped");
             });
             started_ = true;
-            running_.store(true, std::memory_order_release);
             return true;
         } catch (const std::exception& e) {
+            running_.store(false, std::memory_order_release);
             ALOGE("Unable to start RendererBridge worker: %s", e.what());
             bridge_.Stop();
             return false;
         } catch (...) {
+            running_.store(false, std::memory_order_release);
             ALOGE("Unable to start RendererBridge worker: unknown exception");
             bridge_.Stop();
             return false;
